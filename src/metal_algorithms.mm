@@ -67,6 +67,7 @@ struct MetalProcessor::Impl {
     int tilesX;
     int tilesY;
     int iterationCount = 0;
+    bool zeroCopy;
     double kernelUs = 0.0;
     NSUInteger pendingSamples = 0;
     std::vector<int> thresholdValues;
@@ -83,17 +84,25 @@ struct MetalProcessor::Impl {
     id<MTLBuffer> activeA;
     id<MTLBuffer> activeB;
     id<MTLBuffer> maskB;
+    id<MTLBuffer> cannyState;
+    struct CachedImage {
+        std::shared_ptr<ImageAllocation> owner;
+        id<MTLBuffer> buffer = nil;
+    };
+    CachedImage cachedInput;
+    CachedImage cachedOutput;
     std::vector<Pass> passes;
     std::vector<Pass> iterationPasses;
     std::vector<Pass> finalPasses;
 
-    Impl(Algorithm selected, const Image& image, const Parameters& values)
+    Impl(Algorithm selected, const Image& image, const Parameters& values, bool withoutCopies)
         : algorithm(selected), parameters(values), width(image.width), height(image.height),
           outputWidth(width), outputHeight(height), pixelCount(static_cast<int>(image.pixels.size())),
-          tilesX(static_cast<int>(divideUp(width, 64))), tilesY(static_cast<int>(divideUp(height, 64))) {
+          tilesX(static_cast<int>(divideUp(width, 64))), tilesY(static_cast<int>(divideUp(height, 64))), zeroCopy(withoutCopies) {
         checkImage(image);
         device = MTLCreateSystemDefaultDevice();
         if (!device) throw std::runtime_error("No Metal GPU found");
+        if (zeroCopy && ![device hasUnifiedMemory]) throw std::runtime_error("Metal zero-copy requires unified memory");
         queue = [device newCommandQueue];
         if (!queue) throw std::runtime_error("Could not create the Metal command queue");
         NSError* error = nil;
@@ -114,8 +123,8 @@ struct MetalProcessor::Impl {
                 throw std::invalid_argument("Resized image exceeds INT_MAX pixels");
             }
         }
-        input = buffer(image.pixels.size());
-        output = buffer(static_cast<std::size_t>(outputWidth) * outputHeight);
+        input = buffer(zeroCopy ? 1 : image.pixels.size());
+        output = buffer(zeroCopy ? 1 : static_cast<std::size_t>(outputWidth) * outputHeight);
         configure();
     }
 
@@ -125,6 +134,52 @@ struct MetalProcessor::Impl {
         if (!value) throw std::runtime_error("Could not allocate a Metal buffer of " + std::to_string(size) + " bytes");
         return value;
     }
+
+    id<MTLBuffer> imageBuffer(const Image& image, CachedImage& cache) {
+        const auto size = imageAllocationSize(image.pixels.size());
+        if (cache.owner && cache.owner->address == image.pixels.data() && [cache.buffer length] >= size) return cache.buffer;
+        if (size > [device maxBufferLength]) throw std::invalid_argument("Metal image exceeds the device limit");
+        auto owner = imageMemoryOwner(image.pixels.data());
+        id<MTLBuffer> value = [device newBufferWithBytesNoCopy:const_cast<unsigned char*>(image.pixels.data())
+                                                      length:size options:MTLResourceStorageModeShared
+                                                 deallocator:^(void*, NSUInteger) { static_cast<void>(owner); }];
+        if (!value) throw std::runtime_error("Could not wrap image memory in a Metal buffer");
+        cache.buffer = value;
+        cache.owner = std::move(owner);
+        return value;
+    }
+
+    void bindImages(id<MTLBuffer> newInput, id<MTLBuffer> newOutput) {
+        for (auto* work : {&passes, &iterationPasses, &finalPasses}) {
+            for (Pass& item : *work) {
+                for (Argument& argument : item.arguments) {
+                    if (argument.buffer == input) argument.buffer = newInput;
+                    else if (argument.buffer == output) argument.buffer = newOutput;
+                }
+            }
+        }
+        input = newInput;
+        output = newOutput;
+    }
+
+    struct ImageBinding {
+        Impl& processor;
+        id<MTLBuffer> oldInput;
+        id<MTLBuffer> oldOutput;
+
+        ImageBinding(Impl& processor, const Image& image, Image& destination)
+            : processor(processor), oldInput(processor.input), oldOutput(processor.output) {
+            if (processor.zeroCopy) {
+                id<MTLBuffer> newInput = processor.imageBuffer(image, processor.cachedInput);
+                id<MTLBuffer> newOutput = processor.imageBuffer(destination, processor.cachedOutput);
+                processor.bindImages(newInput, newOutput);
+            }
+        }
+
+        ~ImageBinding() {
+            if (processor.zeroCopy) processor.bindImages(oldInput, oldOutput);
+        }
+    };
 
     void configureProfiling() {
         if (![device supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary]) return;
@@ -303,9 +358,20 @@ struct MetalProcessor::Impl {
         passes.push_back(pass("canny_gauss", {input, blurred, width, height}, grid));
         passes.push_back(pass("canny_gradient", {blurred, magnitude, sector, width, height}, grid));
         passes.push_back(pass("canny_suppress", {magnitude, sector, state, width, height, squared(parameters.cannyLow), squared(parameters.cannyHigh)}, grid));
-        configureIteration();
-        iterationPasses.push_back(pass("canny_track", {state, changed, activeA, activeB, width, height, tilesX, tilesY}, MTLSizeMake(tilesX * 16, tilesY * 16, 1)));
-        finalPasses.push_back(pass("canny_finish", {state, output, width, height}, grid));
+        if (parameters.cannyComponents) {
+            id<MTLBuffer> labels = magnitude;
+            id<MTLBuffer> strong = buffer(static_cast<std::size_t>(pixelCount) * sizeof(std::uint32_t));
+            passes.push_back(pass("canny_components_init", {state, labels, strong, pixelCount}, MTLSizeMake(pixelCount, 1, 1), MTLSizeMake(256, 1, 1)));
+            passes.push_back(pass("canny_components_merge", {state, labels, width, height}, grid));
+            passes.push_back(pass("canny_components_mark", {state, labels, strong, width, height}, MTLSizeMake(pixelCount, 1, 1), MTLSizeMake(256, 1, 1)));
+            passes.push_back(pass("canny_components_finish", {state, labels, strong, output, pixelCount}, MTLSizeMake(pixelCount, 1, 1), MTLSizeMake(256, 1, 1)));
+        } else {
+            configureIteration();
+            cannyState = state;
+            maskB = blurred;
+            iterationPasses.push_back(pass("canny_track", {state, changed, activeA, activeB, width, height, tilesX, tilesY, maskB}, MTLSizeMake(tilesX * 16, tilesY * 16, 1)));
+            finalPasses.push_back(pass("canny_finish", {state, output, width, height}, grid));
+        }
     }
 
     void configureGabor() {
@@ -330,7 +396,7 @@ struct MetalProcessor::Impl {
         const MTLSize lineGroup = MTLSizeMake(256, 1, 1);
         switch (algorithm) {
             case Algorithm::Threshold:
-                passes.push_back(pass("threshold_kernel", {output, parameters.threshold, pixelCount}, line, lineGroup));
+                passes.push_back(pass("threshold_copy", {input, output, parameters.threshold, pixelCount}, line, lineGroup));
                 break;
             case Algorithm::Negative:
                 passes.push_back(pass("negative_gpu", {input, output, pixelCount}, line, lineGroup));
@@ -475,6 +541,8 @@ struct MetalProcessor::Impl {
         const int activeIndex = canny ? 2 : 3;
         Pass& item = iterationPasses[0];
         if (canny) {
+            item.arguments[0] = cannyState;
+            item.arguments[8] = maskB;
             std::fill_n(static_cast<int*>([activeA contents]), tilesX * tilesY, 1);
         } else {
             const int seed = image.pixels[static_cast<std::size_t>(parameters.seedY) * width + parameters.seedX];
@@ -491,11 +559,12 @@ struct MetalProcessor::Impl {
         bool grow = true;
         while (grow) {
             *flag = 0;
-            const int batchSize = !canny && parameters.localTiles ? 16 : 1;
+            const int batchSize = canny ? 1 : parameters.localTiles ? 16 : 2;
             std::vector<Pass> batch;
             batch.reserve(batchSize);
             for (int step = 0; step < batchSize; ++step) {
                 batch.push_back(item);
+                if (canny) std::swap(item.arguments[0], item.arguments[8]);
                 if (pixelSteps) std::swap(item.arguments[1], item.arguments[2]);
                 else std::swap(item.arguments[activeIndex], item.arguments[activeIndex + 1]);
                 ++iterationCount;
@@ -515,11 +584,18 @@ struct MetalProcessor::Impl {
         if (image.width != width || image.height != height) {
             throw std::invalid_argument("Image dimensions do not match the Metal buffers");
         }
-        if (algorithm == Algorithm::Threshold) std::memcpy([output contents], image.pixels.data(), pixelCount);
-        else std::memcpy([input contents], image.pixels.data(), pixelCount);
+        if (zeroCopy && &image == &destination) {
+            Image temporary;
+            run(image, temporary);
+            destination = std::move(temporary);
+            return;
+        }
+        if (!zeroCopy) std::memcpy([input contents], image.pixels.data(), pixelCount);
         destination.pixels.resize(static_cast<std::size_t>(outputWidth) * outputHeight);
         destination.width = outputWidth;
         destination.height = outputHeight;
+        ImageBinding binding(*this, image, destination);
+        iterationCount = 0;
         kernelUs = samples ? 0.0 : -1.0;
         pendingSamples = 0;
         submit(passes);
@@ -530,7 +606,7 @@ struct MetalProcessor::Impl {
             else finalOutput = propagated;
         }
         submit(finalPasses);
-        std::memcpy(destination.pixels.data(), [finalOutput contents], destination.pixels.size());
+        if (!zeroCopy) std::memcpy(destination.pixels.data(), [finalOutput contents], destination.pixels.size());
         if (algorithm == Algorithm::MultiOtsu) {
             const int* values = static_cast<const int*>([result contents]);
             thresholdValues.assign(values, values + parameters.classes - 1);
@@ -547,10 +623,10 @@ struct MetalProcessor::Impl {
     }
 };
 
-MetalProcessor::MetalProcessor(Algorithm algorithm, const Image& image, const Parameters& parameters) {
+MetalProcessor::MetalProcessor(Algorithm algorithm, const Image& image, const Parameters& parameters, bool zeroCopy) {
     @autoreleasepool {
         checkImage(image);
-        impl = std::make_unique<Impl>(algorithm, image, parameters);
+        impl = std::make_unique<Impl>(algorithm, image, parameters, zeroCopy);
     }
 }
 

@@ -30,6 +30,7 @@ struct Parameters {
     bool convolutionLocalTile = false;
     float cannyLow = 50.0f;
     float cannyHigh = 100.0f;
+    bool cannyComponents = true;
     float gaborSigma = 2.0f;
     float gaborWavelength = 6.0f;
     float gaborGamma = 0.5f;

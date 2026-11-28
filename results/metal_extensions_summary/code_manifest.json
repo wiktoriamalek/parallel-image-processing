@@ -1,0 +1,23 @@
+{
+  "CMakeLists.txt": "e6966682553224c3baff9370b419d5a72e5b03292a360774749ce9fc6372e637",
+  "gui/algorithms.cpp": "6776651c7dd9585a3ef2c061fd39d87de7adf2a16cbe5909054d5eb2030b8c7a",
+  "gui/algorithms.hpp": "01dc8aeeb5a07d3913a9f2a269861f9f3edeec25207f5e8d8c7df2a6c9cd81cc",
+  "gui/main_window.cpp": "685f858a90e3d3f4b1d7a23ccf75cc4e1641ec6d4066b5de003bf1e57330fa2a",
+  "gui/main_window.hpp": "f07dd5c3f45c35ead58f7bcab95f164e4faa99a119888b48d9425ac38bd6e717",
+  "include/algorithm_parameters.hpp": "1b1f4b8c2b5869e4191531050795b57547010d31d210a936fb2693396876e0dd",
+  "include/canny.hpp": "587f13502bead57b0cc859e245cd1a30caa332901727bfc8c241ce2b82114a34",
+  "include/image.hpp": "0f1f2c22298f93e95b4d64c45488d797038a7473c6505bf6ab6d23f851e5295c",
+  "include/metal_algorithms.hpp": "4ce85f8f7e543adac201868421ceb3ec0c51d3aef3e8169c1fe0d72e47a79edc",
+  "kernels/canny.cl": "8a336bd54c76fc7b2232e19ed6a178bc82cbb3a6c08347f117980b998c8c5f92",
+  "kernels/metal/canny.metal": "48aa623beaf24c9a1c58fced870a49746cceb26ef9a1e2fec839a36b813e6c6c",
+  "kernels/metal/threshold.metal": "bfc3a51a9ea69af32b22487047d25cc6d1f025a11b049edcfb84da2b959f77e9",
+  "src/canny.cpp": "04fea142a4b57da6bb9e6843cbe684aad8e12a3a9f5f28c10e83fd5248bcd5f8",
+  "src/metal_algorithms.mm": "71e8f97ab709cb4d8a43ae19c508ff22009b11d09aa692c71d6a871025c8e5c3",
+  "tests/metal_comparison.cpp": "0ca92e2ea65a1c899adf3fd934761ebeb8d05377da089e8e974e7cb9e4684dd0",
+  "tests/metal_fp_contract.mm": "34370ab958064d74f6ebdf6fa82845a138ca9831ee98725e4ef69a53c21953f6",
+  "kernels/metal/canny_components.metal": "4ea730e9d6613e6078f616cd139b7512acba7af7dca5a0288f51e6fbf1705864",
+  "tests/metal_extensions_test.cpp": "44f7ebab4a1621bf26b16709f2de7a4f855b643c29e85e77095805cd27c0b3bb",
+  "tests/canny_components_test.mm": "0923bab8f142783ec5d4048ca4942149279d6c6315265d7f18f1549e458771ad",
+  "tests/metal_extensions_benchmark.cpp": "d0487fba2e44ed7b1dea9a2fd352ca46511ce71f198617f33a71743a5a58bdac",
+  "helpers/metal_extensions_tables.py": "7400c1690234c427da18ffbc3b2928e685aadd80d4463ebd8630defacf40b79c"
+}

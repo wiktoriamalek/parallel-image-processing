@@ -27,7 +27,8 @@ std::string parameterText(const Parameters& p) {
          << " switching=" << p.medianSwitching << " distortion_model=" << p.distortionModel
          << " k1=" << p.k1 << " k2=" << p.k2 << " k3=" << p.k3 << " p1=" << p.p1 << " p2=" << p.p2
          << " bilinear=" << p.bilinear << " scale=" << p.scale << " seed_x=" << p.seedX << " seed_y=" << p.seedY
-         << " tolerance=" << p.tolerance << " local_tiles=" << p.localTiles << " low=" << p.cannyLow << " high=" << p.cannyHigh;
+         << " tolerance=" << p.tolerance << " local_tiles=" << p.localTiles << " low=" << p.cannyLow << " high=" << p.cannyHigh
+         << " canny_components=" << p.cannyComponents;
     return text.str();
 }
 
@@ -67,6 +68,7 @@ Parameters parseParameters(const BenchmarkOptions& options) {
     p.localTiles = parseNumber<int>(options.parameter("--local-tiles", "1")) != 0;
     p.cannyLow = parseNumber<float>(options.parameter("--low", "50"));
     p.cannyHigh = parseNumber<float>(options.parameter("--high", "100"));
+    p.cannyComponents = parseNumber<int>(options.parameter("--canny-components", "1")) != 0;
     return p;
 }
 
@@ -119,7 +121,7 @@ int main(int argc, char* argv[]) {
                          "Parameters: --threshold --factor --classes --max-classes --radius --min-contrast --k --filter\n"
                          "--median-sort standard|network|bitonic|shared --median-radius --strip --switching 0|1\n"
                          "--model 0|1 --k1 --k2 --k3 --p1 --p2 --bilinear 0|1 --scale\n"
-                         "--seed-x --seed-y --tolerance --local-tiles 0|1 --low --high\n"
+                         "--seed-x --seed-y --tolerance --local-tiles 0|1 --low --high --canny-components 0|1 (default 1)\n"
                          "All durations are medians in microseconds after warm-up. A total-time ratio > 1 favors Metal.\n";
             return 0;
         }
@@ -127,7 +129,7 @@ int main(int argc, char* argv[]) {
             {"--algorithm", "--variants", "--rounds", "--cpu", "--threshold", "--factor", "--classes", "--max-classes",
              "--radius", "--min-contrast", "--k", "--filter", "--median-sort", "--median-radius", "--strip", "--switching",
              "--model", "--k1", "--k2", "--k3", "--p1", "--p2", "--bilinear", "--scale", "--seed-x", "--seed-y",
-             "--tolerance", "--local-tiles", "--low", "--high"});
+             "--tolerance", "--local-tiles", "--low", "--high", "--canny-components"});
         const std::string variants = options.parameter("--variants", "basic");
         if (variants != "basic" && variants != "all") throw std::invalid_argument("--variants must be basic or all");
         const int rounds = parseNumber<int>(options.parameter("--rounds", "3"));

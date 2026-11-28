@@ -25,7 +25,9 @@ private:
     cl_kernel gaussKernel = nullptr;
     cl_kernel gradientKernel = nullptr;
     cl_kernel suppressKernel = nullptr;
-    cl_kernel trackKernel = nullptr;
+    cl_kernel componentInitKernel = nullptr;
+    cl_kernel componentMergeKernel = nullptr;
+    cl_kernel componentMarkKernel = nullptr;
     cl_kernel finishKernel = nullptr;
     cl_mem inputBuffer = nullptr;
     cl_mem blurredBuffer = nullptr;
@@ -33,16 +35,11 @@ private:
     cl_mem sectorBuffer = nullptr;
     cl_mem stateBuffer = nullptr;
     cl_mem outputBuffer = nullptr;
-    cl_mem changedBuffer = nullptr;
-    cl_mem activeBufferA = nullptr;
-    cl_mem activeBufferB = nullptr;
-    int tilesX;
-    int tilesY;
+    cl_mem strongBuffer = nullptr;
     std::vector<cl_event> kernelEvents;
     std::size_t bufferSize;
     int width;
     int height;
     std::size_t globalWorkSize[2];
-    std::size_t tileGlobalWorkSize[2];
     int iterationCount = 0;
 };

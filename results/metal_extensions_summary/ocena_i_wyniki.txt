@@ -1,0 +1,27 @@
+Ocena rozszerzeń, 26 listopada 2026
+
+Oba rozszerzenia są uzasadnione tematem pracy i zostały wdrożone. Dają dwa osobne, mierzalne porównania: koszt kopiowania na pamięci zunifikowanej oraz zmianę sposobu zrównoleglenia histerezy. W pracy wystarczy zwarte zestawienie wyników, bez kolejnych listingów i opisu całej historii prób.
+
+Metal zero-copy jest dostępny dla wszystkich 16 algorytmów w GUI i przez MetalProcessor(..., true). Obraz wejściowy i wynik korzystają bezpośrednio z pamięci ImagePixels, przydzielanej w obszarze VM wyrównanym do strony. Bufory Metal są ponownie używane; współdzielona własność pamięci i przechwycenie jej właściciela przez deallocator bufora zapobiegają zwolnieniu danych przed zasobem GPU. Zmiana adresu, realokacja wektora, przetwarzanie w miejscu i resize zostały sprawdzone. Tryb wymaga urządzenia z pamięcią zunifikowaną.
+
+Negatyw 8192×8192, seria kontrolna po 100 powtórzeń w pięciu rundach: 4.387 ms z kopiowaniem i 1.210 ms bez kopiowania, czyli 3.63 raza szybciej. Dla 2048×2048 zysk zależy od algorytmu; dla Gabora różnica jest porównywalna z rozrzutem między rundami. Nie należy twierdzić, że samo zero-copy przyspiesza każdy algorytm w sposób istotny pomiarowo.
+
+Histereza Canny’ego używa etykietowania składowych zarówno w Metal, jak i w OpenCL. Etykietowane są wyłącznie słabe piksele, z sąsiedztwem ośmiokierunkowym. Operacje atomowe łączą ich zbiory przez union-find. Następnie oznaczane są korzenie składowych sąsiadujących z silnym pikselem. Wynik zawiera wszystkie silne piksele oraz słabe piksele należące do oznaczonych składowych. Etykiety są przechowywane w buforze, który wcześniej zawierał moduł gradientu. Nie ma hostowej pętli odczytującej flagę zmiany; są cztery etapy GPU po tłumieniu niemaksymalnym. Wewnątrz kernela union-find nadal występują pętle zależne od danych.
+
+Dla CMS 2048×2048 i progów 50/100: poprawny wariant kafelkowy Metal z kopiowaniem 6.925 ms, CCL z zero-copy 1.611 ms, czyli 4.30 raza szybciej. Baseline kafelkowy został poprawiony, aby odczyty i zapisy stanu nie zachodziły równocześnie bez synchronizacji. Nie należy łączyć jego nowych czasów ze starymi pomiarami wcześniejszego kernela.
+
+Dla 8192×8192 nowy Canny Metal z zero-copy potrzebuje 18.093 ms i pozostaje nieco wolniejszy od zmierzonego CPU na 11 wątkach. CCL zwiększa zużycie pamięci: dodatkowy bufor znaczników składowych zajmuje 4 bajty na piksel, około 256 MiB dla 8192×8192. Nie ma podstaw do ogólnego wniosku, że Canny zawsze wygrywa na GPU.
+
+Weryfikacja: 832 bezpośrednie testy histerezy Metal względem BFS; 692 sprawdzenia rozszerzeń, w tym zero-copy, realokacja i aliasowanie wejścia z wyjściem; 886 istniejących wykonań Metal; pełny test Canny’ego CPU/OpenCL względem wersji referencyjnej na 1 067 255 pikselach testowych i zachowanie 14 157 słabych pikseli. Dodatkowo OpenCL i Metal CCL dały identyczny wynik dla CMS 8192×8192. Cały projekt i GUI zostały zbudowane w Release natywnym AppleClang 21.
+
+Metodyka tabel: co najmniej pięć uruchomień i 200 ms rozgrzewki, pięć rund ze zmienianą kolejnością wariantów, mediana median rund. Tabela 16 algorytmów podaje też odchylenie standardowe median rund. Czasy całego przebiegu obejmują wywołanie i oczekiwanie na GPU. Konstrukcja procesora, alokacje i pierwsze mapowanie poprzedzają pomiar; jest to pomiar wielokrotnego przetwarzania gotowych buforów. Dla CPU zachowano mediany z powtórzeń; pliki GPU zawierają czasy poszczególnych powtórzeń. Wyniki pośrednie są w metal_extensions_archive; końcowe dane mają prefiks metal_native. Sumy SHA-256 źródeł tabel są w metal_extensions_manifest.json.
+
+Zmienione tabele pracy: Canny według progów, Canny według rozdzielczości, negatyw i pamięć zunifikowana. Dodano tabelę Metal z kopiowaniem i zero-copy dla 16 algorytmów. Poprzednie zestawienie OpenCL–Metal oznaczono jako pomiar wcześniejszego wariantu. Usunięto nieaktualne akapity liczbowe i zrealizowany punkt dalszych prac; skorygowano liczbę zwycięstw GPU w starszej tabeli oraz dwa odwołania LaTeX. Nowa tabela jest dołączana przez chapters/metal_extensions_tables.tex.
+
+Do własnej redakcji merytorycznej pracy: wyjaśnić zmianę z propagacji na etykietowanie, uwzględnić dodatkową pamięć oraz ograniczenie widoczne dla 8192×8192. Dotychczasowe ogólne stwierdzenia, że histerezy nie da się zrównoleglić, wymagają doprecyzowania: dotyczą śledzenia ścieżek w wariancie propagacyjnym. Na ostatnim slajdzie prezentacji oba zrealizowane punkty nie są już dalszymi pracami. Prezentacji nie edytowano.
+
+Zakres pomocy AI do własnej dokumentacji: Codex przygotował implementacje, testy, narzędzie pomiarowe i techniczną aktualizację tabel na podstawie lokalnie wykonanych pomiarów. Nie przygotowywano nowych rozdziałów pracy. Powyższy raport jest dokumentacją techniczną do weryfikacji, a nie tekstem do bezpośredniego wklejenia do pracy.
+
+Dokumentacja API wykorzystana przy realizacji:
+https://developer.apple.com/documentation/metal/mtldevice/makebuffer(bytesnocopy:length:options:deallocator:)
+https://developer.apple.com/documentation/metal/resource-synchronization

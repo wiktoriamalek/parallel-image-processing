@@ -1,0 +1,24 @@
+\begin{table}[H]
+\centering
+\caption{Negatyw obrazu \(8192\times8192\), \(134\,\mathrm{MB}\) odczytu i zapisu [ms]. CPU i Metal: pomiar 26 listopada 2026, 100 powtórzeń; Metal: mediana pięciu rund. Wiersze oznaczone jako wcześniejsze zachowują poprzednie pomiary OpenCL i skalarnego CPU.}
+\label{tab:unified-memory}
+\begingroup
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Wersja} & \textbf{Czas [ms]} & \shortstack{\textbf{Przepustowość}\\\textbf{[GB/s]}} \\
+\midrule
+CPU 11 wątków, pętla skalarna (wcześniej) & \(4{,}05\) & \(33\) \\
+CPU 1 wątek, pętla zwektoryzowana & \(1{,}318\) & \(101{,}8\) \\
+CPU 11 wątków, pętla zwektoryzowana & \(1{,}145\) & \(117{,}2\) \\
+GPU OpenCL z kopiowaniem (wcześniej) & \(4{,}34\) & --- \\
+GPU Metal z kopiowaniem & \(4{,}322\) & --- \\
+GPU Metal bez kopiowania & \(1{,}222\) & \(109{,}8\) \\
+GPU OpenCL, sam kernel (wcześniej) & \(1{,}02\) & \(131\) \\
+GPU Metal, sam kernel z kopiowaniem & \(1{,}104\) & \(121{,}5\) \\
+GPU Metal, sam kernel bez kopiowania & \(1{,}023\) & \(131{,}2\) \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}

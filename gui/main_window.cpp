@@ -367,6 +367,10 @@ QWidget* MainWindow::createControls() {
     }
     cannyLowSpin->setValue(defaults.cannyLow);
     cannyHighSpin->setValue(defaults.cannyHigh);
+    cannyHysteresisBox = new ThemeComboBox;
+    cannyHysteresisBox->addItem("Spójne składowe");
+    cannyHysteresisBox->addItem("Propagacja w kafelkach");
+    cannyHysteresisBox->setToolTip("Wariant histerezy na GPU Metal.");
     gaborSigmaSpin = new ThemeDoubleSpinBox;
     gaborSigmaSpin->setRange(0.3, 10.0);
     gaborSigmaSpin->setDecimals(2);
@@ -439,7 +443,7 @@ QWidget* MainWindow::createControls() {
         {"", localTilesCheck},
         {"", note("Kliknij obraz wejściowy, żeby wybrać ziarno. Bez kafelków GPU dokłada 1 piksel na iterację, "
                   "więc duży obszar liczy się nawet sekundy.")}}));
-    addPage(parameterPage({{"Próg dolny", cannyLowSpin}, {"Próg górny", cannyHighSpin},
+    addPage(parameterPage({{"Próg dolny", cannyLowSpin}, {"Próg górny", cannyHighSpin}, {"Histereza Metal", cannyHysteresisBox},
         {"", note("Gauss 3×3 → Sobel (moduł i kierunek) → tłumienie niemaksymalne → podwójny próg → histereza. "
                   "Progi dotyczą modułu gradientu Sobela (0…1442). Piksel powyżej progu górnego jest krawędzią, "
                   "między progami tylko wtedy, gdy łączy się z krawędzią.")}}));
@@ -473,7 +477,7 @@ QWidget* MainWindow::createControls() {
     gpuBackendBox->addItem("OpenCL i Metal");
 #endif
     gpuCheck = new QCheckBox("GPU");
-    gpuZeroCopyCheck = new QCheckBox("GPU (OpenCL), zero-copy");
+    gpuZeroCopyCheck = new QCheckBox("GPU, zero-copy");
     for (auto* check : {cpu1Check, cpuNCheck, cpuDynamicCheck, gpuCheck, gpuZeroCopyCheck}) check->setChecked(true);
     threadsSpin = new ThemeSpinBox;
     threadsSpin->setRange(2, 256);
@@ -500,9 +504,9 @@ QWidget* MainWindow::createControls() {
     modesLayout->addRow("Powtórzenia", repeatsSpin);
     repeatsSpin->setToolTip("Czas to mediana z powtórzeń po rozgrzewce.");
     cpuDynamicCheck->setToolTip("Te same wątki pobierają małe kawałki obrazu, więc rdzenie wydajne robią więcej.");
-    gpuZeroCopyCheck->setToolTip("Wspólna pamięć CPU i GPU dla Multi-Otsu i dolin histogramu.");
+    gpuZeroCopyCheck->setToolTip("Metal: wszystkie algorytmy. OpenCL: Multi-Otsu i doliny histogramu.");
     auto updateZeroCopy = [this] {
-        gpuZeroCopyCheck->setEnabled(gpuBackendBox->currentIndex() != 1 && supportsZeroCopy(currentAlgorithm()));
+        gpuZeroCopyCheck->setEnabled(gpuBackendBox->currentIndex() != 0 || supportsZeroCopy(currentAlgorithm()));
     };
     connect(algorithmBox, &QComboBox::currentIndexChanged, this, updateZeroCopy);
     connect(gpuBackendBox, &QComboBox::currentIndexChanged, this, updateZeroCopy);
@@ -602,7 +606,9 @@ void MainWindow::run() {
         if (backend != 0) modes.emplace_back(Mode::Metal, "GPU (Metal)");
     }
     if (gpuZeroCopyCheck->isChecked() && gpuZeroCopyCheck->isEnabled()) {
-        modes.emplace_back(Mode::GPUZeroCopy, "GPU (OpenCL), zero-copy");
+        const int backend = gpuBackendBox->currentIndex();
+        if (backend != 1 && supportsZeroCopy(algorithm)) modes.emplace_back(Mode::GPUZeroCopy, "GPU (OpenCL), zero-copy");
+        if (backend != 0) modes.emplace_back(Mode::MetalZeroCopy, "GPU (Metal), zero-copy");
     }
     if (modes.empty()) {
         statusBar()->showMessage("Zaznacz co najmniej jeden tryb");
@@ -737,6 +743,7 @@ Parameters MainWindow::currentParameters() const {
     parameters.localTiles = localTilesCheck->isChecked();
     parameters.cannyLow = static_cast<float>(cannyLowSpin->value());
     parameters.cannyHigh = static_cast<float>(cannyHighSpin->value());
+    parameters.cannyComponents = cannyHysteresisBox->currentIndex() == 0;
     parameters.gaborSigma = static_cast<float>(gaborSigmaSpin->value());
     parameters.gaborWavelength = static_cast<float>(gaborWavelengthSpin->value());
     parameters.gaborGamma = static_cast<float>(gaborGammaSpin->value());

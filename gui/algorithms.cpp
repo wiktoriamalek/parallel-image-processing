@@ -341,9 +341,9 @@ Timing runAlgorithm(Algorithm algorithm, Mode mode, const Image& image, const Pa
         timing.gpuTimingMethod = "opencl_event_sum";
         return timing;
     }
-    if (mode == Mode::Metal) {
+    if (mode == Mode::Metal || mode == Mode::MetalZeroCopy) {
 #ifdef __APPLE__
-        MetalProcessor gpu(algorithm, image, parameters);
+        MetalProcessor gpu(algorithm, image, parameters, mode == Mode::MetalZeroCopy);
         Timing timing;
         std::vector<double> kernelTimes;
         timing.totalUs = measure([&] { gpu.run(image, output); }, repeats, [] {}, [&](int repeat) {

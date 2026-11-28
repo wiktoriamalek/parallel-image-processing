@@ -1,0 +1,31 @@
+\begin{table}[H]
+\centering
+\caption{Metal z kopiowaniem i bez kopiowania: CMS \(2048\times2048\), 26 listopada 2026 [ms]. Mediana pięciu median po 30 powtórzeń; \(\pm\) oznacza odchylenie standardowe median rund. Rozgrzewka: co najmniej 5 uruchomień i 200 ms. Kolejność wariantów zmieniana między rundami. CPU: 11 wątków, podział równy. Canny: etykietowanie składowych w obu wariantach Metal. Czas obejmuje uruchomienie i oczekiwanie na GPU; alokacja buforów i pierwsze mapowanie poprzedzają pomiar.}
+\label{tab:metal-zero-copy-all}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Algorytm} & \shortstack{\textbf{CPU}\\\textbf{11 w.}} & \shortstack{\textbf{Metal}\\\textbf{kopiowanie}} & \shortstack{\textbf{Metal}\\\textbf{zero-copy}} & \shortstack{\textbf{Kopiowanie}\\\(\div\) \textbf{zero-copy}} & \shortstack{\textbf{Różne}\\\textbf{piksele}} \\
+\midrule
+Progowanie & \(0{,}110\) & \(0{,}359\pm0{,}081\) & \(0{,}224\pm0{,}021\) & \(1{,}60\) & 0 \\
+Negatyw & \(0{,}090\) & \(0{,}376\pm0{,}052\) & \(0{,}196\pm0{,}007\) & \(1{,}92\) & 0 \\
+Kontrast & \(0{,}270\) & \(0{,}387\pm0{,}029\) & \(0{,}231\pm0{,}020\) & \(1{,}68\) & 0 \\
+Otsu & \(0{,}697\) & \(0{,}439\pm0{,}016\) & \(0{,}289\pm0{,}015\) & \(1{,}52\) & 0 \\
+Multi-Otsu (3 klasy) & \(0{,}893\) & \(0{,}593\pm0{,}171\) & \(0{,}322\pm0{,}021\) & \(1{,}84\) & 0 \\
+Doliny histogramu & \(0{,}851\) & \(0{,}454\pm0{,}026\) & \(0{,}306\pm0{,}021\) & \(1{,}48\) & 0 \\
+Bernsen (\(r=7\)) & \(2{,}855\) & \(0{,}928\pm0{,}028\) & \(0{,}754\pm0{,}006\) & \(1{,}23\) & 0 \\
+Niblack (\(r=7\)) & \(1{,}662\) & \(0{,}839\pm0{,}020\) & \(0{,}689\pm0{,}012\) & \(1{,}22\) & 0 \\
+Sauvola (\(r=7\)) & \(1{,}824\) & \(0{,}862\pm0{,}023\) & \(0{,}722\pm0{,}010\) & \(1{,}19\) & 0 \\
+Konwolucja \(3\times3\) & \(0{,}570\) & \(0{,}463\pm0{,}013\) & \(0{,}327\pm0{,}003\) & \(1{,}42\) & 0 \\
+Mediana \(3\times3\), sortowanie & \(26{,}292\) & \(1{,}721\pm0{,}020\) & \(1{,}572\pm0{,}007\) & \(1{,}09\) & 0 \\
+Korekcja dystorsji & \(3{,}029\) & \(0{,}519\pm0{,}214\) & \(0{,}362\pm0{,}012\) & \(1{,}44\) & 0 \\
+Zmiana rozmiaru \(\times2\) & \(9{,}761\) & \(1{,}210\pm0{,}058\) & \(0{,}736\pm0{,}012\) & \(1{,}64\) & 0 \\
+Rozrost obszaru & \(0{,}087\) & \(1{,}780\pm0{,}068\) & \(1{,}625\pm0{,}012\) & \(1{,}10\) & 0 \\
+Canny (spójne składowe) & \(3{,}025\) & \(1{,}777\pm0{,}022\) & \(1{,}610\pm0{,}006\) & \(1{,}10\) & 0 \\
+Gabor (\(25\times25\), 4 kierunki) & \(157{,}311\) & \(23{,}254\pm0{,}155\) & \(23{,}523\pm0{,}131\) & \(0{,}99\) & 0 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}

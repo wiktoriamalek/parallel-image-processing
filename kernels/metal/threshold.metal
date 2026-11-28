@@ -21,3 +21,14 @@ kernel void threshold_kernel(
         pixels[i] = 255;
     }
 }
+
+kernel void threshold_copy(
+    device const uchar* input [[buffer(0)]],
+    device uchar* output [[buffer(1)]],
+    constant int& threshold [[buffer(2)]],
+    constant int& pixelCount [[buffer(3)]],
+    uint i [[thread_position_in_grid]]
+)
+{
+    if (i < uint(pixelCount)) output[i] = input[i] < threshold ? 0 : 255;
+}

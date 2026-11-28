@@ -8,7 +8,7 @@
 
 class MetalProcessor {
 public:
-    MetalProcessor(Algorithm algorithm, const Image& image, const Parameters& parameters);
+    MetalProcessor(Algorithm algorithm, const Image& image, const Parameters& parameters, bool zeroCopy = false);
     ~MetalProcessor();
     MetalProcessor(const MetalProcessor&) = delete;
     MetalProcessor& operator=(const MetalProcessor&) = delete;

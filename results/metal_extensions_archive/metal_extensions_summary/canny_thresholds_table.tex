@@ -1,0 +1,18 @@
+\begin{table}[H]
+\centering
+\caption{Canny dla CMS \(2048\times2048\), różne progi [ms], pomiar 26 listopada 2026. Metal: propagacja kafelkowa z kopiowaniem oraz etykietowanie spójnych składowych (CCL). Mediana z pięciu rund po 30 powtórzeń. Wszystkie wyniki identyczne z CPU.}
+\label{tab:canny-thresholds}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Progi} & \shortstack{\textbf{CPU}\\\textbf{11 w.}} & \shortstack{\textbf{Metal}\\\textbf{kafelki}} & \shortstack{\textbf{Metal CCL}\\\textbf{kopiowanie}} & \shortstack{\textbf{Metal CCL}\\\textbf{zero-copy}} & \shortstack{\textbf{Kafelki}\\\(\div\) \textbf{CCL z.-c.}} & \shortstack{\textbf{Piksele}\\\textbf{krawędzi}} \\
+\midrule
+100 i 100 & \(2{,}059\) & \(1{,}470\) & \(1{,}395\) & \(1{,}239\) & \(1{,}19\) & 189146 \\
+50 i 100 & \(2{,}983\) & \(5{,}076\) & \(1{,}775\) & \(1{,}598\) & \(3{,}18\) & 295855 \\
+30 i 150 & \(3{,}275\) & \(7{,}787\) & \(2{,}071\) & \(1{,}904\) & \(4{,}09\) & 231303 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}

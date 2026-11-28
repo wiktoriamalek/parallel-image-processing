@@ -1,0 +1,68 @@
+{
+  "started": 1795688441.6823611,
+  "completed": [
+    {
+      "step": "canny_components_test",
+      "returncode": 0
+    },
+    {
+      "step": "metal_extensions_test",
+      "returncode": 0
+    },
+    {
+      "step": "canny_test",
+      "returncode": 0
+    },
+    {
+      "step": "metal_test",
+      "returncode": 0
+    },
+    {
+      "step": "all_2048",
+      "returncode": 0
+    },
+    {
+      "step": "canny_512",
+      "returncode": 0
+    },
+    {
+      "step": "canny_1024",
+      "returncode": 0
+    },
+    {
+      "step": "canny_4096",
+      "returncode": 0
+    },
+    {
+      "step": "canny_8192",
+      "returncode": 0
+    },
+    {
+      "step": "canny_100_100",
+      "returncode": 0
+    },
+    {
+      "step": "canny_30_150",
+      "returncode": 0
+    },
+    {
+      "step": "negative_8192",
+      "returncode": 0
+    },
+    {
+      "step": "threshold_8192",
+      "returncode": 0
+    },
+    {
+      "step": "contrast_8192",
+      "returncode": 0
+    }
+  ],
+  "current": "",
+  "finished": 1795688656.0190191,
+  "direct_hysteresis_checks": 832,
+  "extension_checks": 692,
+  "existing_metal_executions": 886,
+  "opencl_reference_pixels": 1067255,
+  "large_canny_backends_different_pixels": 0
+}

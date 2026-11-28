@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering
+\caption{Canny dla obrazów CMS, progi 50 i 100 [ms], pomiar 26 listopada 2026. Mediana z pięciu rund po 30 powtórzeń (dla \(8192^2\): 10 powtórzeń). Kafelki: Metal z kopiowaniem; CCL: etykietowanie składowych. Wszystkie wyniki identyczne z CPU.}
+\label{tab:canny-sizes}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Obraz} & \shortstack{\textbf{CPU}\\\textbf{11 w.}} & \shortstack{\textbf{Metal}\\\textbf{kafelki}} & \shortstack{\textbf{Metal CCL}\\\textbf{kopiowanie}} & \shortstack{\textbf{Metal CCL}\\\textbf{zero-copy}} & \shortstack{\textbf{CPU 11 w.}\\\(\div\) \textbf{CCL z.-c.}} & \shortstack{\textbf{Kafelki}\\\(\div\) \textbf{CCL z.-c.}} \\
+\midrule
+\(512^2\) & \(0{,}742\) & \(1{,}642\) & \(0{,}303\) & \(0{,}292\) & \(2{,}54\) & \(5{,}62\) \\
+\(1024^2\) & \(1{,}412\) & \(2{,}696\) & \(0{,}557\) & \(0{,}518\) & \(2{,}73\) & \(5{,}20\) \\
+\(2048^2\) & \(2{,}983\) & \(5{,}076\) & \(1{,}775\) & \(1{,}598\) & \(1{,}87\) & \(3{,}18\) \\
+\(4096^2\) & \(7{,}303\) & \(13{,}315\) & \(6{,}053\) & \(5{,}346\) & \(1{,}37\) & \(2{,}49\) \\
+\(8192^2\) & \(16{,}754\) & \(31{,}003\) & \(22{,}781\) & \(19{,}501\) & \(0{,}86\) & \(1{,}59\) \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}

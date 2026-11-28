@@ -31,7 +31,7 @@ std::string readFile(const std::string& path) {
     return text.str();
 }
 
-std::size_t differences(const std::vector<unsigned char>& expected, const unsigned char* actual) {
+std::size_t differences(const ImagePixels& expected, const unsigned char* actual) {
     std::size_t count = 0;
     for (std::size_t i = 0; i < expected.size(); ++i) count += expected[i] != actual[i];
     return count;

@@ -95,6 +95,7 @@ private:
     QCheckBox* localTilesCheck;
     QDoubleSpinBox* cannyLowSpin;
     QDoubleSpinBox* cannyHighSpin;
+    QComboBox* cannyHysteresisBox;
     QDoubleSpinBox* gaborSigmaSpin;
     QDoubleSpinBox* gaborWavelengthSpin;
     QDoubleSpinBox* gaborGammaSpin;

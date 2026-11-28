@@ -14,8 +14,6 @@ constexpr unsigned char strongEdge = 255;
 constexpr int tanOf22_5Degrees = 27146;
 constexpr int fixedPointOne = 65536;
 constexpr int largestSquaredMagnitude = 2 * 1020 * 1020;
-constexpr std::size_t trackTile = 64;
-constexpr std::size_t trackGroup = 16;
 
 void checkThresholds(float lowThreshold, float highThreshold) {
     if (!(lowThreshold >= 0.0f) || !(highThreshold >= lowThreshold)) {
@@ -86,7 +84,7 @@ void suppressRow(const int* up, const int* row, const int* down, const unsigned 
     }
 }
 
-void cannyBand(const Image& image, std::vector<unsigned char>& state, int lowSquared, int highSquared, int firstRow, int endRow) {
+void cannyBand(const Image& image, ImagePixels& state, int lowSquared, int highSquared, int firstRow, int endRow) {
     const int width = image.width;
     const int height = image.height;
     for (int y = firstRow; y < endRow; ++y) {
@@ -117,7 +115,7 @@ void cannyBand(const Image& image, std::vector<unsigned char>& state, int lowSqu
     }
 }
 
-void trackRows(std::vector<unsigned char>& state, int width, int firstRow, int endRow, std::vector<std::size_t>& stack) {
+void trackRows(ImagePixels& state, int width, int firstRow, int endRow, std::vector<std::size_t>& stack) {
     while (!stack.empty()) {
         const std::size_t frontIndex = stack.back();
         stack.pop_back();
@@ -139,7 +137,7 @@ void trackRows(std::vector<unsigned char>& state, int width, int firstRow, int e
     }
 }
 
-void trackEdges(std::vector<unsigned char>& state, int width, int height, int threads) {
+void trackEdges(ImagePixels& state, int width, int height, int threads) {
     const int bands = std::max(1, std::min(threads, height));
     auto bandStart = [&](std::size_t band) {
         return static_cast<int>(static_cast<long long>(height) * static_cast<long long>(band) / bands);
@@ -220,7 +218,7 @@ void canny(const Image& image, Image& result, float lowThreshold, float highThre
     const int height = image.height;
     const int lowSquared = squaredThreshold(lowThreshold);
     const int highSquared = squaredThreshold(highThreshold);
-    std::vector<unsigned char>& state = result.pixels;
+    ImagePixels& state = result.pixels;
     auto rows = [&](auto step) {
         parallelRanges(height, threads, [&](std::size_t begin, std::size_t end, int) {
             step(static_cast<int>(begin), static_cast<int>(end));
@@ -239,10 +237,6 @@ CannyGPU::CannyGPU(const Image& image, float lowThreshold, float highThreshold)
     : cl("kernels/canny.cl"), bufferSize(image.pixels.size()), width(image.width), height(image.height),
       globalWorkSize{static_cast<std::size_t>(image.width), static_cast<std::size_t>(image.height)} {
     checkThresholds(lowThreshold, highThreshold);
-    tilesX = static_cast<int>((static_cast<std::size_t>(width) + trackTile - 1) / trackTile);
-    tilesY = static_cast<int>((static_cast<std::size_t>(height) + trackTile - 1) / trackTile);
-    tileGlobalWorkSize[0] = static_cast<std::size_t>(tilesX) * trackGroup;
-    tileGlobalWorkSize[1] = static_cast<std::size_t>(tilesY) * trackGroup;
     const int lowSquared = squaredThreshold(lowThreshold);
     const int highSquared = squaredThreshold(highThreshold);
     try {
@@ -257,14 +251,9 @@ CannyGPU::CannyGPU(const Image& image, float lowThreshold, float highThreshold)
         checkCL(error, "clCreateBuffer");
         stateBuffer = clCreateBuffer(cl.context, CL_MEM_READ_WRITE, bufferSize, nullptr, &error);
         checkCL(error, "clCreateBuffer");
-        outputBuffer = clCreateBuffer(cl.context, CL_MEM_WRITE_ONLY, bufferSize, nullptr, &error);
+        outputBuffer = clCreateBuffer(cl.context, CL_MEM_READ_WRITE, bufferSize, nullptr, &error);
         checkCL(error, "clCreateBuffer");
-        changedBuffer = clCreateBuffer(cl.context, CL_MEM_READ_WRITE, sizeof(cl_int), nullptr, &error);
-        checkCL(error, "clCreateBuffer");
-        const std::size_t activeBytes = static_cast<std::size_t>(tilesX) * tilesY * sizeof(cl_int);
-        activeBufferA = clCreateBuffer(cl.context, CL_MEM_READ_WRITE, activeBytes, nullptr, &error);
-        checkCL(error, "clCreateBuffer");
-        activeBufferB = clCreateBuffer(cl.context, CL_MEM_READ_WRITE, activeBytes, nullptr, &error);
+        strongBuffer = clCreateBuffer(cl.context, CL_MEM_READ_WRITE, bufferSize * sizeof(cl_uint), nullptr, &error);
         checkCL(error, "clCreateBuffer");
 
         gaussKernel = clCreateKernel(cl.program, "canny_gauss", &error);
@@ -273,9 +262,13 @@ CannyGPU::CannyGPU(const Image& image, float lowThreshold, float highThreshold)
         checkCL(error, "clCreateKernel");
         suppressKernel = clCreateKernel(cl.program, "canny_suppress", &error);
         checkCL(error, "clCreateKernel");
-        trackKernel = clCreateKernel(cl.program, "canny_track", &error);
+        componentInitKernel = clCreateKernel(cl.program, "canny_components_init", &error);
         checkCL(error, "clCreateKernel");
-        finishKernel = clCreateKernel(cl.program, "canny_finish", &error);
+        componentMergeKernel = clCreateKernel(cl.program, "canny_components_merge", &error);
+        checkCL(error, "clCreateKernel");
+        componentMarkKernel = clCreateKernel(cl.program, "canny_components_mark", &error);
+        checkCL(error, "clCreateKernel");
+        finishKernel = clCreateKernel(cl.program, "canny_components_finish", &error);
         checkCL(error, "clCreateKernel");
 
         checkCL(clSetKernelArg(gaussKernel, 0, sizeof(cl_mem), &inputBuffer), "clSetKernelArg");
@@ -297,17 +290,28 @@ CannyGPU::CannyGPU(const Image& image, float lowThreshold, float highThreshold)
         checkCL(clSetKernelArg(suppressKernel, 5, sizeof(int), &lowSquared), "clSetKernelArg");
         checkCL(clSetKernelArg(suppressKernel, 6, sizeof(int), &highSquared), "clSetKernelArg");
 
-        checkCL(clSetKernelArg(trackKernel, 0, sizeof(cl_mem), &stateBuffer), "clSetKernelArg");
-        checkCL(clSetKernelArg(trackKernel, 1, sizeof(cl_mem), &changedBuffer), "clSetKernelArg");
-        checkCL(clSetKernelArg(trackKernel, 4, sizeof(int), &width), "clSetKernelArg");
-        checkCL(clSetKernelArg(trackKernel, 5, sizeof(int), &height), "clSetKernelArg");
-        checkCL(clSetKernelArg(trackKernel, 6, sizeof(int), &tilesX), "clSetKernelArg");
-        checkCL(clSetKernelArg(trackKernel, 7, sizeof(int), &tilesY), "clSetKernelArg");
-
-        checkCL(clSetKernelArg(finishKernel, 0, sizeof(cl_mem), &stateBuffer), "clSetKernelArg");
-        checkCL(clSetKernelArg(finishKernel, 1, sizeof(cl_mem), &outputBuffer), "clSetKernelArg");
-        checkCL(clSetKernelArg(finishKernel, 2, sizeof(int), &width), "clSetKernelArg");
-        checkCL(clSetKernelArg(finishKernel, 3, sizeof(int), &height), "clSetKernelArg");
+        auto argument = [](cl_kernel kernel, int index, const auto& value) {
+            checkCL(clSetKernelArg(kernel, index, sizeof(value), &value), "clSetKernelArg");
+        };
+        argument(componentInitKernel, 0, magnitudeBuffer);
+        argument(componentInitKernel, 1, strongBuffer);
+        argument(componentInitKernel, 2, width);
+        argument(componentInitKernel, 3, height);
+        argument(componentMergeKernel, 0, stateBuffer);
+        argument(componentMergeKernel, 1, magnitudeBuffer);
+        argument(componentMergeKernel, 2, width);
+        argument(componentMergeKernel, 3, height);
+        argument(componentMarkKernel, 0, stateBuffer);
+        argument(componentMarkKernel, 1, magnitudeBuffer);
+        argument(componentMarkKernel, 2, strongBuffer);
+        argument(componentMarkKernel, 3, width);
+        argument(componentMarkKernel, 4, height);
+        argument(finishKernel, 0, stateBuffer);
+        argument(finishKernel, 1, magnitudeBuffer);
+        argument(finishKernel, 2, strongBuffer);
+        argument(finishKernel, 3, outputBuffer);
+        argument(finishKernel, 4, width);
+        argument(finishKernel, 5, height);
     } catch (...) {
         release();
         throw;
@@ -317,11 +321,10 @@ CannyGPU::CannyGPU(const Image& image, float lowThreshold, float highThreshold)
 void CannyGPU::release() {
     for (cl_event event : kernelEvents) clReleaseEvent(event);
     kernelEvents.clear();
-    for (cl_kernel kernel : {gaussKernel, gradientKernel, suppressKernel, trackKernel, finishKernel}) {
+    for (cl_kernel kernel : {gaussKernel, gradientKernel, suppressKernel, componentInitKernel, componentMergeKernel, componentMarkKernel, finishKernel}) {
         if (kernel) clReleaseKernel(kernel);
     }
-    for (cl_mem buffer : {inputBuffer, blurredBuffer, magnitudeBuffer, sectorBuffer, stateBuffer, outputBuffer, changedBuffer,
-                          activeBufferA, activeBufferB}) {
+    for (cl_mem buffer : {inputBuffer, blurredBuffer, magnitudeBuffer, sectorBuffer, stateBuffer, outputBuffer, strongBuffer}) {
         if (buffer) clReleaseMemObject(buffer);
     }
 }
@@ -351,7 +354,6 @@ void CannyGPU::run(const Image& image, Image& output, double* kernelUs) {
         throw std::runtime_error("Image dimensions do not match the GPU buffers");
     }
     if (kernelUs) *kernelUs = 0.0;
-    const std::size_t tileLocalWorkSize[2] = {trackGroup, trackGroup};
     checkCL(clEnqueueWriteBuffer(cl.queue, inputBuffer, CL_FALSE, 0, bufferSize, image.pixels.data(), 0, nullptr, nullptr),
             "clEnqueueWriteBuffer");
     const std::size_t pixelGlobal[2] = {roundUp(globalWorkSize[0], tileGroupSize), roundUp(globalWorkSize[1], tileGroupSize)};
@@ -359,26 +361,10 @@ void CannyGPU::run(const Image& image, Image& output, double* kernelUs) {
     launch(gaussKernel, pixelGlobal, pixelLocal, kernelUs);
     launch(gradientKernel, pixelGlobal, pixelLocal, kernelUs);
     launch(suppressKernel, pixelGlobal, pixelLocal, kernelUs);
-    const cl_int one = 1;
-    checkCL(clEnqueueFillBuffer(cl.queue, activeBufferA, &one, sizeof(one), 0,
-                                static_cast<std::size_t>(tilesX) * tilesY * sizeof(cl_int), 0, nullptr, nullptr),
-            "clEnqueueFillBuffer");
-    cl_mem previousActive = activeBufferA;
-    cl_mem nextActive = activeBufferB;
+    launch(componentInitKernel, pixelGlobal, pixelLocal, kernelUs);
+    launch(componentMergeKernel, pixelGlobal, pixelLocal, kernelUs);
+    launch(componentMarkKernel, pixelGlobal, pixelLocal, kernelUs);
     iterationCount = 0;
-    for (cl_int changed = 1; changed != 0;) {
-        changed = 0;
-        checkCL(clEnqueueWriteBuffer(cl.queue, changedBuffer, CL_TRUE, 0, sizeof(cl_int), &changed, 0, nullptr, nullptr),
-                "clEnqueueWriteBuffer");
-        checkCL(clSetKernelArg(trackKernel, 2, sizeof(cl_mem), &previousActive), "clSetKernelArg");
-        checkCL(clSetKernelArg(trackKernel, 3, sizeof(cl_mem), &nextActive), "clSetKernelArg");
-        launch(trackKernel, tileGlobalWorkSize, tileLocalWorkSize, kernelUs);
-        std::swap(previousActive, nextActive);
-        checkCL(clEnqueueReadBuffer(cl.queue, changedBuffer, CL_TRUE, 0, sizeof(cl_int), &changed, 0, nullptr, nullptr),
-                "clEnqueueReadBuffer");
-        ++iterationCount;
-        if (kernelUs) addKernelTimes(kernelUs);
-    }
     launch(finishKernel, pixelGlobal, pixelLocal, kernelUs);
     checkCL(clEnqueueReadBuffer(cl.queue, outputBuffer, CL_TRUE, 0, bufferSize, output.pixels.data(), 0, nullptr, nullptr),
             "clEnqueueReadBuffer");

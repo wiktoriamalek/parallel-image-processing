@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-enum class Mode { CPU1, CPUN, CPUNDynamic, GPU, GPUZeroCopy, Metal };
+enum class Mode { CPU1, CPUN, CPUNDynamic, GPU, GPUZeroCopy, Metal, MetalZeroCopy };
 
 struct Timing {
     double totalUs = 0.0;

@@ -1,0 +1,13 @@
+image,width,height,algorithm,low,high,mode,threads,repeats,total_us,cpu_different_pixels
+"images/cms_resolution_change/cms_512.png",512,512,canny,50,100,cpu_1t,11,30,1684.1875,0
+"images/cms_resolution_change/cms_512.png",512,512,canny,50,100,cpu_nt,11,30,699.625,0
+"images/cms_resolution_change/cms_512.png",512,512,canny,50,100,cpu_dynamic,11,30,682.7085,0
+"images/cms_resolution_change/cms_1024.png",1024,1024,canny,50,100,cpu_1t,11,30,5473.417,0
+"images/cms_resolution_change/cms_1024.png",1024,1024,canny,50,100,cpu_nt,11,30,1426.5215,0
+"images/cms_resolution_change/cms_1024.png",1024,1024,canny,50,100,cpu_dynamic,11,30,1346.167,0
+"images/cms_resolution_change/cms_4096.png",4096,4096,canny,50,100,cpu_1t,11,30,35188.25,0
+"images/cms_resolution_change/cms_4096.png",4096,4096,canny,50,100,cpu_nt,11,30,7229.75,0
+"images/cms_resolution_change/cms_4096.png",4096,4096,canny,50,100,cpu_dynamic,11,30,6300.5835,0
+"images/cms_resolution_change/cms_8192.png",8192,8192,canny,50,100,cpu_1t,11,10,90706.5415,0
+"images/cms_resolution_change/cms_8192.png",8192,8192,canny,50,100,cpu_nt,11,10,17055.2085,0
+"images/cms_resolution_change/cms_8192.png",8192,8192,canny,50,100,cpu_dynamic,11,10,15346.7915,0

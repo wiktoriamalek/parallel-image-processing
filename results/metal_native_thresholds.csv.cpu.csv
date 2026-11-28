@@ -1,0 +1,7 @@
+image,width,height,algorithm,low,high,mode,threads,repeats,total_us,cpu_different_pixels
+"images/cms_resolution_change/cms_2048.png",2048,2048,canny,100,100,cpu_1t,11,30,10199.938,0
+"images/cms_resolution_change/cms_2048.png",2048,2048,canny,100,100,cpu_nt,11,30,2111.5415,0
+"images/cms_resolution_change/cms_2048.png",2048,2048,canny,100,100,cpu_dynamic,11,30,1906.4375,0
+"images/cms_resolution_change/cms_2048.png",2048,2048,canny,30,150,cpu_1t,11,30,15277.0415,0
+"images/cms_resolution_change/cms_2048.png",2048,2048,canny,30,150,cpu_nt,11,30,3274.2085,0
+"images/cms_resolution_change/cms_2048.png",2048,2048,canny,30,150,cpu_dynamic,11,30,2960.333,0

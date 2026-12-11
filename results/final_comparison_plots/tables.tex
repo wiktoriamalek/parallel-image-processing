@@ -1,0 +1,99 @@
+\begin{table}[H]
+\centering
+\caption{Czas przetwarzania obrazu CMS \(2048\times2048\) wraz z przesłaniem danych [ms]. Mediana median rund (pięciu, a gdy szacowany czas wywołania przekraczał 0,2~s, trzech); \(\pm\) oznacza \(1{,}4826\cdot\mathrm{MAD}\) median rund. CPU z 11 wątkami: szybszy z podziałów równego i dynamicznego, \textsuperscript{*} oznacza podział dynamiczny.}
+\label{tab:final-times}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Algorytm} & \shortstack{\textbf{CPU}\\\textbf{1 wątek}} & \shortstack{\textbf{CPU}\\\textbf{11 wątków}} & \textbf{OpenCL} & \textbf{Metal} & \shortstack{\textbf{Metal bez}\\\textbf{kopiowania}} \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Algorytmy o małej liczbie obliczeń na piksel}} \\
+Negatyw & \(0{,}053\,{\pm}\,0{,}003\) & \(0{,}083\,{\pm}\,0{,}001\) & \(0{,}511\,{\pm}\,0{,}004\) & \(0{,}328\,{\pm}\,0{,}002\) & \(0{,}196\,{\pm}\,0{,}003\) \\
+Kontrast & \(0{,}826\,{\pm}\,0{,}002\) & \(0{,}215\,{\pm}\,0{,}004\)\textsuperscript{*} & \(0{,}539\,{\pm}\,0{,}006\) & \(0{,}362\,{\pm}\,0{,}013\) & \(0{,}227\,{\pm}\,0{,}006\) \\
+Progowanie & \(0{,}193\,{\pm}\,0{,}001\) & \(0{,}102\,{\pm}\,0{,}002\)\textsuperscript{*} & \(0{,}470\,{\pm}\,0{,}004\) & \(0{,}332\,{\pm}\,0{,}006\) & \(0{,}199\,{\pm}\,0{,}001\) \\
+Konwolucja 3×3 & \(2{,}398\,{\pm}\,0{,}006\) & \(0{,}440\,{\pm}\,0{,}002\)\textsuperscript{*} & \(0{,}924\,{\pm}\,0{,}003\) & \(0{,}484\,{\pm}\,0{,}002\) & \(0{,}329\,{\pm}\,0{,}006\) \\
+Korekcja dystorsji & \(14{,}51\,{\pm}\,0{,}09\) & \(2{,}435\,{\pm}\,0{,}008\)\textsuperscript{*} & \(0{,}969\,{\pm}\,0{,}012\) & \(0{,}534\,{\pm}\,0{,}008\) & \(0{,}368\,{\pm}\,0{,}007\) \\
+Zmiana rozmiaru ×2 & \(45{,}43\,{\pm}\,0{,}03\) & \(8{,}0\,{\pm}\,0{,}5\)\textsuperscript{*} & \(1{,}685\,{\pm}\,0{,}016\) & \(1{,}237\,{\pm}\,0{,}004\) & \(0{,}739\,{\pm}\,0{,}003\) \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Algorytmy o dużej liczbie obliczeń na piksel}} \\
+Filtr Gabora 25×25 & \(969{,}5\,{\pm}\,1{,}5\) & \(190\,{\pm}\,2\)\textsuperscript{*} & \(22{,}82\,{\pm}\,0{,}02\) & \(22{,}794\,{\pm}\,0{,}003\) & \(22{,}677\,{\pm}\,0{,}011\) \\
+\shortstack[l]{Mediana 3×3\\(sortowanie)} & \(119{,}2\,{\pm}\,1{,}2\) & \(21{,}9\,{\pm}\,0{,}7\)\textsuperscript{*} & \(1{,}627\,{\pm}\,0{,}018\) & \(1{,}725\,{\pm}\,0{,}001\) & \(1{,}572\,{\pm}\,0{,}007\) \\
+Bernsen (r = 7) & \(14{,}356\,{\pm}\,0{,}004\) & \(2{,}826\,{\pm}\,0{,}002\) & \(1{,}048\,{\pm}\,0{,}004\) & \(0{,}934\,{\pm}\,0{,}002\) & \(0{,}764\,{\pm}\,0{,}002\) \\
+Niblack (r = 7) & \(7{,}750\,{\pm}\,0{,}005\) & \(1{,}357\,{\pm}\,0{,}002\)\textsuperscript{*} & \(0{,}951\,{\pm}\,0{,}001\) & \(0{,}830\,{\pm}\,0{,}004\) & \(0{,}683\,{\pm}\,0{,}005\) \\
+Sauvola (r = 7) & \(8{,}594\,{\pm}\,0{,}001\) & \(1{,}528\,{\pm}\,0{,}003\)\textsuperscript{*} & \(0{,}979\,{\pm}\,0{,}003\) & \(0{,}858\,{\pm}\,0{,}003\) & \(0{,}713\,{\pm}\,0{,}004\) \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Algorytmy z zależnościami między pikselami}} \\
+Otsu & \(2{,}22\,{\pm}\,0{,}02\) & \(0{,}597\,{\pm}\,0{,}002\)\textsuperscript{*} & \(0{,}585\,{\pm}\,0{,}002\) & \(0{,}450\,{\pm}\,0{,}003\) & \(0{,}318\,{\pm}\,0{,}003\) \\
+Multi-Otsu (3 klasy) & \(3{,}332\,{\pm}\,0{,}004\) & \(0{,}778\,{\pm}\,0{,}002\)\textsuperscript{*} & \(0{,}591\,{\pm}\,0{,}007\) & \(0{,}437\,{\pm}\,0{,}001\) & \(0{,}333\,{\pm}\,0{,}007\) \\
+Doliny histogramu & \(3{,}260\,{\pm}\,0{,}002\) & \(0{,}698\,{\pm}\,0{,}010\)\textsuperscript{*} & \(0{,}524\,{\pm}\,0{,}002\) & \(0{,}387\,{\pm}\,0{,}003\) & \(0{,}253\,{\pm}\,0{,}001\) \\
+Canny & \(14{,}243\,{\pm}\,0{,}011\) & \(2{,}756\,{\pm}\,0{,}008\)\textsuperscript{*} & \(1{,}65\,{\pm}\,0{,}02\) & \(1{,}695\,{\pm}\,0{,}008\) & \(1{,}513\,{\pm}\,0{,}001\) \\
+Rozrost obszaru & \(0{,}021\,{\pm}\,0{,}001\) & \(0{,}088\,{\pm}\,0{,}001\)\textsuperscript{*} & \(1{,}952\,{\pm}\,0{,}007\) & \(1{,}615\,{\pm}\,0{,}015\) & \(1{,}577\,{\pm}\,0{,}006\) \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Rozmiary obrazu, dla których GPU jest szybsze od CPU z 11 wątkami, oraz przyspieszenie względem CPU z 11 wątkami dla obrazu \(8192\times8192\). Czasy wraz z przesłaniem danych, mierzone dla boków od 256 do 8192 px; --- oznacza, że CPU było szybsze dla wszystkich rozmiarów.}
+\label{tab:final-crossover}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{GPU szybsze dla boku [px]}} & \multicolumn{3}{c}{\textbf{Przyspieszenie przy \(8192^2\)}} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+\textbf{Algorytm} & \textbf{OpenCL} & \textbf{Metal} & \shortstack{\textbf{Metal bez}\\\textbf{kopiowania}} & \textbf{OpenCL} & \textbf{Metal} & \shortstack{\textbf{Metal bez}\\\textbf{kopiowania}} \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Algorytmy o małej liczbie obliczeń na piksel}} \\
+Negatyw & --- & --- & --- & \(0{,}26\) & \(0{,}27\) & \(0{,}92\) \\
+Kontrast & --- & --- & od 4096 & \(0{,}49\) & \(0{,}49\) & \(1{,}67\) \\
+Progowanie & --- & --- & --- & \(0{,}20\) & \(0{,}21\) & \(0{,}77\) \\
+Konwolucja 3×3 & --- & od 4096 & od 1024 & \(0{,}94\) & \(1{,}05\) & \(2{,}13\) \\
+Korekcja dystorsji & od 1024 & od 512 & od 512 & \(5{,}21\) & \(6{,}28\) & \(12{,}3\) \\
+Zmiana rozmiaru ×2 & od 512 & od 256 & od 256 & \(6{,}67\) & \(8{,}04\) & \(14{,}8\) \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Algorytmy o dużej liczbie obliczeń na piksel}} \\
+Filtr Gabora 25×25 & od 256 & od 256 & od 256 & \(8{,}17\) & \(8{,}04\) & \(8{,}09\) \\
+\shortstack[l]{Mediana 3×3\\(sortowanie)} & od 256 & od 256 & od 256 & \(15{,}8\) & \(13{,}7\) & \(15{,}9\) \\
+Bernsen (r = 7) & od 512 & od 512 & od 512 & \(3{,}17\) & \(3{,}20\) & \(4{,}31\) \\
+Niblack (r = 7) & od 2048 & od 1024 & od 1024 & \(1{,}99\) & \(2{,}02\) & \(2{,}88\) \\
+Sauvola (r = 7) & od 2048 & od 1024 & od 1024 & \(2{,}18\) & \(2{,}21\) & \(3{,}11\) \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Algorytmy z zależnościami między pikselami}} \\
+Otsu & od 2048 & od 1024 & od 1024 & \(1{,}97\) & \(1{,}97\) & \(4{,}56\) \\
+Multi-Otsu (3 klasy) & od 2048 & od 1024 & od 1024 & \(2{,}33\) & \(2{,}34\) & \(5{,}36\) \\
+Doliny histogramu & od 2048 & od 1024 & od 512 & \(2{,}00\) & \(2{,}14\) & \(4{,}92\) \\
+Canny & 256--4096 & 256--4096 & 256--4096 & \(0{,}66\) & \(0{,}65\) & \(0{,}77\) \\
+Rozrost obszaru & --- & --- & --- & \(0{,}04\) & \(0{,}05\) & \(0{,}06\) \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Negatyw obrazu CMS \(8192\times8192\) [ms]: odczyt i zapis 134{,}2~MB. Mediana median rund; \(\pm\) oznacza \(1{,}4826\cdot\mathrm{MAD}\) median rund. Przepustowość policzono tylko dla wersji, w których dane nie są kopiowane do bufora GPU.}
+\label{tab:unified-memory}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Wersja} & \textbf{Czas [ms]} & \shortstack{\textbf{Przepustowość}\\\textbf{[GB/s]}} \\
+\midrule
+CPU, 1 wątek & \(1{,}307\,{\pm}\,0{,}006\) & \(102{,}7\) \\
+CPU, 11 wątków & \(1{,}141\,{\pm}\,0{,}002\) & \(117{,}6\) \\
+OpenCL, cały przebieg & \(4{,}38\,{\pm}\,0{,}05\) & --- \\
+OpenCL, sam kernel & \(1{,}019\,{\pm}\,0{,}011\) & \(131{,}7\) \\
+Metal, cały przebieg & \(4{,}29\,{\pm}\,0{,}03\) & --- \\
+Metal, sam kernel & \(1{,}108\,{\pm}\,0{,}001\) & \(121{,}1\) \\
+Metal bez kopiowania, cały przebieg & \(1{,}237\,{\pm}\,0{,}008\) & \(108{,}5\) \\
+Metal bez kopiowania, sam kernel & \(1{,}002\,{\pm}\,0{,}001\) & \(133{,}9\) \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}

@@ -6,6 +6,7 @@
 #include "opencl_utils.hpp"
 
 using Histogram = std::array<std::size_t, 256>;
+constexpr std::size_t maxOtsuPixels = std::size_t{1} << 29;
 Histogram calculateHistogram(const Image& image, int threads = 1);
 int calculateOtsuThreshold(const Histogram& histogram);
 Image otsuSegmentation(const Image& image, int threads = 1);

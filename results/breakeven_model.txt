@@ -1,0 +1,23 @@
+constants: CPU thread overhead 64 us; fixed GPU overhead opencl 255 us, metal 121 us, metal_zero_copy 113 us; copy opencl 0.02 us/kB, metal 0.02 us/kB, metal_zero_copy 0.00 us/kB; GPU kernel bandwidth 121 GB/s; CPU 11-thread bandwidth 118 GB/s
+
+MODEL A: every algorithm measured once at 1024x1024 (CPU 11 threads and GPU kernel), global overhead and copy constants
+  decision 'GPU faster than CPU 11 threads' correct in 273/288 cases (95 %); typical time error GPU x1.10, CPU x1.12
+  wrong: bernsen/opencl/512, canny/opencl/256, canny/opencl/8192, canny/metal/256, canny/metal/8192, canny/metal_zero_copy/256, canny/metal_zero_copy/8192, contrast/metal_zero_copy/2048, convolution/opencl/4096, convolution/opencl/8192, convolution/metal/2048, peaks_valleys/metal_zero_copy/512, resize/opencl/512, resize/metal/256, resize/metal_zero_copy/256
+
+MODEL A: every algorithm measured once at 2048x2048 (CPU 11 threads and GPU kernel), global overhead and copy constants
+  decision 'GPU faster than CPU 11 threads' correct in 267/288 cases (93 %); typical time error GPU x1.09, CPU x1.06
+  wrong: bernsen/opencl/512, bernsen/metal_zero_copy/512, canny/opencl/256, canny/opencl/512, canny/opencl/8192, canny/metal/256, canny/metal/512, canny/metal/8192, canny/metal_zero_copy/256, canny/metal_zero_copy/512, canny/metal_zero_copy/8192, convolution/opencl/8192, convolution/metal_zero_copy/1024, distortion/opencl/1024, otsu/metal/1024, otsu/metal_zero_copy/1024, peaks_valleys/metal/512, peaks_valleys/metal_zero_copy/512, resize/opencl/512, resize/metal/256, resize/metal_zero_copy/256
+
+CPU 1 thread / GPU kernel time ratio at 2048 (how much faster the GPU kernel is than one CPU core):
+  region_growing 0.0, negative 1.2, threshold 4.3, canny 11.1, contrast 13.1, convolution 15.8, niblack 16.6, sauvola 17.5, otsu 18.8, multi_otsu 24.5, bernsen 25.5, peaks_valleys 29.3, gabor 43.3, distortion 73.2, resize 78.7, median 89.2
+
+MODEL B: only the single-thread CPU time at 2048x2048 per algorithm; GPU/CPU ratio = median of the other algorithms (leave one out), CPU speedup 5.1
+  decision 'GPU faster than CPU 11 threads' correct in 267/288 cases (93 %); typical time error GPU x1.29, CPU x1.18
+  wrong: bernsen/opencl/512, canny/opencl/256, canny/opencl/512, canny/opencl/8192, canny/metal/256, canny/metal/8192, canny/metal_zero_copy/256, canny/metal_zero_copy/8192, contrast/metal_zero_copy/2048, convolution/opencl/4096, convolution/opencl/8192, convolution/metal/2048, niblack/opencl/1024, niblack/metal/512, niblack/metal_zero_copy/512, otsu/opencl/2048, otsu/metal/1024, peaks_valleys/metal_zero_copy/512, sauvola/opencl/1024, sauvola/metal/512, sauvola/metal_zero_copy/512
+
+BASELINES on the same 288 cases:
+  always CPU: 44 %; always GPU: 56 %
+  best single size rule (GPU iff side >= 1024): 69 %
+  best size rule chosen separately for each API: 70 %
+  rule 'single-thread cost > 0.3 ns/pixel and side >= 512': 84 %
+  upper bound of any per-algorithm size threshold: 99 %

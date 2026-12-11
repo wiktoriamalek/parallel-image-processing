@@ -33,40 +33,58 @@ Histogram calculateHistogram(const Image& image, int threads) {
     return histogram;
 }
 
-int calculateOtsuThreshold(const Histogram& histogram) {
-    std::size_t totalPixels = 0;
-    double totalSum = 0.0;
+namespace {
+struct OtsuScore {
+    std::uint64_t difference = 0;
+    std::uint64_t pairs = 1;
+};
 
-    std::size_t backgroundPixels = 0; // number of pixels with brightness <= current threshold t
-    double backgroundSum = 0.0; // brightness sum of those pixels
+std::array<std::uint64_t, 3> squareTimes(std::uint64_t value, std::uint64_t factor) {
+    using Wide = unsigned __int128;
+    const Wide square = static_cast<Wide>(value) * value;
+    const Wide low = static_cast<Wide>(static_cast<std::uint64_t>(square)) * factor;
+    const Wide high = static_cast<Wide>(static_cast<std::uint64_t>(square >> 64)) * factor;
+    const Wide middle = (low >> 64) + static_cast<std::uint64_t>(high);
+    return {static_cast<std::uint64_t>((high >> 64) + (middle >> 64)), static_cast<std::uint64_t>(middle),
+            static_cast<std::uint64_t>(low)};
+}
+
+bool largerBetweenClassVariance(const OtsuScore& candidate, const OtsuScore& best) {
+    return squareTimes(candidate.difference, best.pairs) > squareTimes(best.difference, candidate.pairs);
+}
+}
+
+int calculateOtsuThreshold(const Histogram& histogram) {
+    std::uint64_t totalPixels = 0;
+    std::uint64_t totalSum = 0;
+
+    std::uint64_t backgroundPixels = 0; // number of pixels with brightness <= current threshold t
+    std::uint64_t backgroundSum = 0; // brightness sum of those pixels
 
     for (int i =0; i<256; i++) {
         totalPixels += histogram[i];
-        totalSum += i * histogram[i];
+        totalSum += static_cast<std::uint64_t>(i) * histogram[i];
     }
+    if (totalPixels > maxOtsuPixels) throw std::invalid_argument("Otsu threshold supports at most 2^29 pixels");
 
-    double maxVariance = 0.0;
+    OtsuScore best;
     int bestThreshold = 0;
     for (int t =0; t<256; t++) {
         backgroundPixels += histogram[t];
-        backgroundSum += t * histogram[t];
+        backgroundSum += static_cast<std::uint64_t>(t) * histogram[t];
 
-        std::size_t foregroundPixels = totalPixels - backgroundPixels;
-        double foregroundSum = totalSum - backgroundSum;
+        const std::uint64_t foregroundPixels = totalPixels - backgroundPixels;
+        const std::uint64_t foregroundSum = totalSum - backgroundSum;
 
         if (foregroundPixels == 0 || backgroundPixels == 0) {
             continue;
         }
 
-        double foregroundAverage = foregroundSum / foregroundPixels;
-        double backgroundAverage = backgroundSum / backgroundPixels;
-
-        double backgroundWeight = static_cast<double>(backgroundPixels) / totalPixels;
-        double foregroundWeight = static_cast<double>(foregroundPixels) / totalPixels;
-        double difference = backgroundAverage - foregroundAverage;
-        double betweenClassVariance = backgroundWeight * foregroundWeight * (difference * difference);
-        if (betweenClassVariance > maxVariance) {
-            maxVariance = betweenClassVariance;
+        const std::uint64_t left = foregroundSum * backgroundPixels;
+        const std::uint64_t right = backgroundSum * foregroundPixels;
+        const OtsuScore score{left > right ? left - right : right - left, backgroundPixels * foregroundPixels};
+        if (largerBetweenClassVariance(score, best)) {
+            best = score;
             bestThreshold = t;
         }
     }
@@ -183,6 +201,7 @@ Image multiOtsuSegmentation(const Image& image, int classes, int threads) {
 
 OtsuGPU::OtsuGPU(const Image& image)
     : cl("kernels/otsu.cl"), pixelCount(image.pixels.size()) {
+    if (pixelCount > maxOtsuPixels) throw std::invalid_argument("Otsu threshold supports at most 2^29 pixels");
     try {
         cl_int error;
         inputBuffer = clCreateBuffer(cl.context, CL_MEM_READ_ONLY, pixelCount, nullptr, &error);

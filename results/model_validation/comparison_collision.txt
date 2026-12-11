@@ -1,0 +1,19 @@
+predictions sha256 matches the value recorded before measuring (f517d2f1e688…)
+held-out cases: 108 (6 variants x 6 sizes x 3 GPU versions); GPU faster in 70 %
+  model B (single-thread CPU time only): 101/108 correct (94 %)
+      typical time error GPU x1.40, CPU x2.57
+      wrong: bernsen 512 opencl (measured GPU/CPU time 0.63)
+      wrong: canny 512 opencl (measured GPU/CPU time 0.82)
+      wrong: canny 512 metal (measured GPU/CPU time 0.74)
+      wrong: canny 512 metal_zero_copy (measured GPU/CPU time 0.72)
+      wrong: canny 1024 opencl (measured GPU/CPU time 0.45)
+      wrong: median 256 opencl (measured GPU/CPU time 0.50)
+      wrong: multi_otsu 512 metal (measured GPU/CPU time 0.77)
+  model A (one calibration size, 1024 excluded): 87/90 correct (97 %)
+      typical time error GPU x1.19, CPU x1.07
+      wrong: bernsen 256 metal (measured GPU/CPU time 1.20)
+      wrong: multi_otsu 512 opencl (measured GPU/CPU time 1.25)
+      wrong: peaks_valleys 512 opencl (measured GPU/CPU time 1.16)
+  rule 'side >= 1024' (best size rule on the original data): 80/108 correct (74 %)
+  rule 'cost > 0.3 ns/pixel and side >= 512': 103/108 correct (95 %)
+cases within 20 % of break-even: 6; model B correct there 83 %, far from break-even 94 %

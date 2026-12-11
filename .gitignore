@@ -35,3 +35,5 @@ cmake-build-*/
 __pycache__/
 /polecenie.png
 /TODO.md
+
+images/collision_resolution_change/

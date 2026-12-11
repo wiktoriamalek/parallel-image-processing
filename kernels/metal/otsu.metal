@@ -83,6 +83,29 @@ kernel void clearHistogramKernel(
     histogram[gridPosition.x] = 0;
 }
 
+static void squareTimes(ulong value, ulong factor, thread ulong& high, thread ulong& middle, thread ulong& low)
+{
+    ulong squareLow = value * value;
+    ulong squareHigh = mulhi(value, value);
+    ulong lowHigh = mulhi(squareLow, factor);
+    ulong highLow = squareHigh * factor;
+    ulong sum = lowHigh + highLow;
+    low = squareLow * factor;
+    middle = sum;
+    high = mulhi(squareHigh, factor) + (sum < lowHigh ? 1 : 0);
+}
+
+static int compareBetweenClassVariance(ulong candidateDifference, ulong candidatePairs, ulong bestDifference, ulong bestPairs)
+{
+    ulong candidateHigh, candidateMiddle, candidateLow, bestHigh, bestMiddle, bestLow;
+    squareTimes(candidateDifference, bestPairs, candidateHigh, candidateMiddle, candidateLow);
+    squareTimes(bestDifference, candidatePairs, bestHigh, bestMiddle, bestLow);
+    if (candidateHigh != bestHigh) return candidateHigh > bestHigh ? 1 : -1;
+    if (candidateMiddle != bestMiddle) return candidateMiddle > bestMiddle ? 1 : -1;
+    if (candidateLow != bestLow) return candidateLow > bestLow ? 1 : -1;
+    return 0;
+}
+
 kernel void otsuThresholdKernel(
     device const unsigned int* histogram [[buffer(0)]],
     device int* threshold [[buffer(1)]],
@@ -90,7 +113,9 @@ kernel void otsuThresholdKernel(
 )
 {
     int t = gridPosition.x;
-    threadgroup float variances[256];
+    threadgroup ulong differences[256];
+    threadgroup ulong pairs[256];
+    threadgroup int thresholds[256];
     ulong totalPixels = 0;
     ulong totalSum = 0;
     ulong backgroundPixels = 0;
@@ -109,33 +134,36 @@ kernel void otsuThresholdKernel(
     }
     ulong foregroundPixels = totalPixels - backgroundPixels;
     ulong foregroundSum = totalSum - backgroundSum;
-    variances[t]=0;
+    differences[t] = 0;
+    pairs[t] = 1;
+    thresholds[t] = t;
     if (backgroundPixels>0 && foregroundPixels>0)
     {
-        float backgroundAverage = (float)backgroundSum/backgroundPixels;
-        float foregroundAverage = (float)foregroundSum/foregroundPixels;
-        float backgroundWeight = (float)backgroundPixels/totalPixels;
-        float foregroundWeight = (float)foregroundPixels/totalPixels;
-
-        float difference = backgroundAverage - foregroundAverage;
-        variances[t] = backgroundWeight * foregroundWeight * difference * difference;
+        ulong left = foregroundSum * backgroundPixels;
+        ulong right = backgroundSum * foregroundPixels;
+        differences[t] = left > right ? left - right : right - left;
+        pairs[t] = backgroundPixels * foregroundPixels;
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
-    if (t==0)
+    for (int stride = 128; stride > 0; stride /= 2)
     {
-        float maxVariance = 0;
-        int bestThreshold = 0;
-        for (int i = 0; i < 256; i++)
+        if (t < stride)
         {
-            if (variances[i] > maxVariance)
+            int order = compareBetweenClassVariance(differences[t + stride], pairs[t + stride], differences[t], pairs[t]);
+            if (order > 0 || (order == 0 && thresholds[t + stride] < thresholds[t]))
             {
-                maxVariance = variances[i];
-                bestThreshold = i;
+                differences[t] = differences[t + stride];
+                pairs[t] = pairs[t + stride];
+                thresholds[t] = thresholds[t + stride];
             }
         }
-    threshold[0] = bestThreshold;
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
 
+    if (t==0)
+    {
+        threshold[0] = thresholds[0];
     }
 }
 

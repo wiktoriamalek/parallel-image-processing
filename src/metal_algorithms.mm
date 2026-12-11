@@ -3,6 +3,7 @@
 #include "convolution.hpp"
 #include "gabor.hpp"
 #include "median_filter.hpp"
+#include "otsu.hpp"
 
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
@@ -221,6 +222,9 @@ struct MetalProcessor::Impl {
         passes.back().profile = false;
         passes.push_back(pass("histogramLocalKernel", {input, histogram, pixelCount}, MTLSizeMake(65536, 1, 1), bins));
         if (algorithm == Algorithm::Otsu) {
+            if (static_cast<std::size_t>(pixelCount) > maxOtsuPixels) {
+                throw std::invalid_argument("Otsu threshold supports at most 2^29 pixels");
+            }
             result = buffer(sizeof(int));
             passes.push_back(pass("otsuThresholdKernel", {histogram, result}, bins, bins));
             passes.push_back(pass("thresholdKernel", {input, output, pixelCount, result}, MTLSizeMake(pixelCount, 1, 1), bins));

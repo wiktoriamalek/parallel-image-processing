@@ -1,0 +1,6 @@
+256: raw peaks 81, smoothing steps 11, thresholds 2, CPU valleys 5.833 us, CPU multi-Otsu 9.625 us, GPU valleys kernel 53.875 / 29.5833 us
+512: raw peaks 68, smoothing steps 14, thresholds 2, CPU valleys 5.333 us, CPU multi-Otsu 6.541 us, GPU valleys kernel 59.5417 / 15.25 us
+1024: raw peaks 57, smoothing steps 14, thresholds 2, CPU valleys 5.375 us, CPU multi-Otsu 6.5 us, GPU valleys kernel 16.25 / 15.5 us
+2048: raw peaks 55, smoothing steps 13, thresholds 2, CPU valleys 5.083 us, CPU multi-Otsu 6.5 us, GPU valleys kernel 15.75 / 15.6667 us
+4096: raw peaks 50, smoothing steps 13, thresholds 2, CPU valleys 5.125 us, CPU multi-Otsu 6.5 us, GPU valleys kernel 15.75 / 15.7083 us
+8192: raw peaks 52, smoothing steps 13, thresholds 2, CPU valleys 5.084 us, CPU multi-Otsu 6.458 us, GPU valleys kernel 16 / 15.875 us

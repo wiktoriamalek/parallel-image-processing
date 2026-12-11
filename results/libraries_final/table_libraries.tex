@@ -1,0 +1,25 @@
+\begin{table}[H]
+\centering
+\caption{Czas przetwarzania obrazu CMS \(8192\times8192\) [ms]: implementacja własna, biblioteka OpenCV~5.1 na CPU (wywoływana z Pythona) i Metal Performance Shaders (MPS) na GPU. Mediana median pięciu rund po 20 powtórzeń; \(\pm\) oznacza \(1{,}4826\cdot\mathrm{MAD}\) median rund. Iloraz większy od 1 oznacza, że szybsza jest implementacja własna. CPU własne: szybszy z podziałów równego i dynamicznego, \textsuperscript{*} oznacza podział dynamiczny. Mediana w implementacji własnej używa wspólnej sieci sortującej. Dla MPS podano szybszy z wariantów tekstury (zwykła lub utworzona na buforze), a dla rozmycia szybszą z funkcji MPSImageConvolution i MPSImageBox. Wyniki obu bibliotek są identyczne z wynikami implementacji własnej z wyjątkiem detektora Canny w OpenCV (rozmycie Gaussa \(3\times3\), norma L2, progi 50 i 100).}
+\label{tab:libraries}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{CPU, cały przebieg}} & \multicolumn{3}{c}{\textbf{GPU, sam kernel}} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+\textbf{Operacja} & \shortstack{\textbf{własna}\\\textbf{11 wątków}} & \shortstack{\textbf{OpenCV}\\\textbf{wszystkie wątki}} & \shortstack{\textbf{OpenCV \(\div\)}\\\textbf{własna}} & \shortstack{\textbf{własna}\\\textbf{Metal}} & \textbf{MPS} & \shortstack{\textbf{MPS \(\div\)}\\\textbf{własna}} \\
+\midrule
+Progowanie & \(0{,}95\,{\pm}\,0{,}02\)\textsuperscript{*} & \(1{,}167\,{\pm}\,0{,}003\) & \(1{,}23\times\) & \(1{,}21\,{\pm}\,0{,}10\) & \(2{,}0\,{\pm}\,0{,}4\) & \(1{,}63\times\) \\
+Otsu & \(10{,}32\,{\pm}\,0{,}04\)\textsuperscript{*} & \(19{,}99\,{\pm}\,0{,}06\) & \(1{,}94\times\) & --- & --- & --- \\
+Wyostrzanie \(3\times3\) & \(6{,}19\,{\pm}\,0{,}09\)\textsuperscript{*} & \(5{,}53\,{\pm}\,0{,}14\) & \(0{,}89\times\) & \(3{,}83\,{\pm}\,0{,}09\) & \(3{,}0\,{\pm}\,0{,}8\) & \(0{,}78\times\) \\
+Rozmycie \(3\times3\) & \(6{,}30\,{\pm}\,0{,}05\)\textsuperscript{*} & \(11{,}34\,{\pm}\,0{,}18\) & \(1{,}80\times\) & \(4{,}2\,{\pm}\,1{,}1\) & \(2{,}2\,{\pm}\,0{,}2\) & \(0{,}53\times\) \\
+Mediana \(3\times3\) & \(2{,}22\,{\pm}\,0{,}03\)\textsuperscript{*} & \(2{,}02\,{\pm}\,0{,}04\) & \(0{,}91\times\) & \(2{,}5\,{\pm}\,0{,}3\) & \(5{,}0\,{\pm}\,0{,}4\) & \(2{,}01\times\) \\
+Mediana \(5\times5\) & \(4{,}47\,{\pm}\,0{,}10\)\textsuperscript{*} & \(9{,}07\,{\pm}\,0{,}07\) & \(2{,}03\times\) & \(3{,}287\,{\pm}\,0{,}001\) & \(11{,}497\,{\pm}\,0{,}001\) & \(3{,}50\times\) \\
+Mediana \(7\times7\) & \(9{,}4\,{\pm}\,0{,}2\)\textsuperscript{*} & \(23{,}06\,{\pm}\,0{,}13\) & \(2{,}47\times\) & \(6{,}721\,{\pm}\,0{,}001\) & \(218{,}1\,{\pm}\,0{,}4\) & \(32{,}45\times\) \\
+Canny & \(14{,}83\,{\pm}\,0{,}04\)\textsuperscript{*} & \(27{,}8\,{\pm}\,0{,}6\) & \(1{,}87\times\) & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}

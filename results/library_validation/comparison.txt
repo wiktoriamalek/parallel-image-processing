@@ -1,0 +1,30 @@
+predictions sha256 matches the value recorded before measuring (424d0015c6ec…)
+library cases: 72 (12 kernels x 6 sizes, MPS vs OpenCV on all cores, 5 rounds); GPU faster in 17 %
+== all kernels
+  model B                                        72 cases   81.9 % [ 65.3,  95.8]  mean loss    79.5 %  worst x14.3
+  model A                                        60 cases   88.3 % [ 80.0,  96.7]  mean loss     1.3 %  worst x1.2
+  rule: side >= 1024                             72 cases   47.2 % [ 37.5,  58.3]  mean loss   115.2 %  worst x12.9
+  rule: cost > 0.3 ns/pixel and side >= 512      72 cases   73.6 % [ 55.6,  90.3]  mean loss    83.2 %  worst x14.3
+  always GPU                                     72 cases   16.7 % [  4.2,  31.9]  mean loss   426.7 %  worst x72.0
+  always CPU                                     72 cases   83.3 % [ 68.1,  95.8]  mean loss     5.6 %  worst x2.0
+== kernels never measured before
+  model B                                        36 cases   94.4 % [ 88.9, 100.0]  mean loss     0.2 %  worst x1.0
+  model A                                        30 cases   86.7 % [ 73.3,  96.7]  mean loss     0.9 %  worst x1.1
+  rule: side >= 1024                             36 cases   50.0 % [ 36.1,  66.7]  mean loss    39.8 %  worst x3.8
+  rule: cost > 0.3 ns/pixel and side >= 512      36 cases   88.9 % [ 72.2, 100.0]  mean loss     2.4 %  worst x1.5
+  always GPU                                     36 cases   22.2 % [  2.8,  47.3]  mean loss   242.4 %  worst x18.4
+  always CPU                                     36 cases   77.8 % [ 52.8,  97.2]  mean loss     9.0 %  worst x2.0
+== kernels measured before at 512/2048/8192
+  model B                                        36 cases   69.4 % [ 41.7,  94.4]  mean loss   158.8 %  worst x14.3
+  model A                                        30 cases   90.0 % [ 76.7, 100.0]  mean loss     1.7 %  worst x1.2
+  rule: side >= 1024                             36 cases   44.4 % [ 33.3,  55.6]  mean loss   190.5 %  worst x12.9
+  rule: cost > 0.3 ns/pixel and side >= 512      36 cases   58.3 % [ 30.6,  86.1]  mean loss   164.0 %  worst x14.3
+  always GPU                                     36 cases   11.1 % [  0.0,  22.2]  mean loss   611.0 %  worst x72.0
+  always CPU                                     36 cases   88.9 % [ 77.8, 100.0]  mean loss     2.2 %  worst x1.3
+model B wrong: box_3 4096 (0.90); box_3 8192 (0.78); dilate_9 8192 (0.96); gaussian_s2 512 (0.98); median_5 1024 (1.79); median_5 2048 (1.73); median_5 4096 (1.51); median_5 8192 (1.56); median_7 512 (14.29); median_7 1024 (12.91); median_7 2048 (11.83); median_7 4096 (10.42); median_7 8192 (9.70)
+model A wrong: box_3 4096 (0.90); dilate_9 8192 (0.96); gaussian_s2 512 (0.98); laplacian 4096 (0.92); laplacian 8192 (0.89); sharpen 4096 (0.84); sharpen 8192 (0.82)
+model A predicts a negative time in 3 cases: threshold 2048; threshold 4096; threshold 8192
+GPU faster in: box_3 4096 (0.90); box_3 8192 (0.78); dilate_9 8192 (0.96); gaussian_s2 512 (0.98); gaussian_s2 1024 (0.66); gaussian_s2 2048 (0.65); gaussian_s2 4096 (0.50); gaussian_s2 8192 (0.51); laplacian 4096 (0.92); laplacian 8192 (0.89); sharpen 4096 (0.84); sharpen 8192 (0.82)
+typical time error model B: GPU x1.17, CPU x1.48; model A (without 1024): GPU x1.06, CPU x1.79
+model A minus always CPU on the same 60 cases: 6.7 points [0.0, 16.7], always CPU there 81.7 %, mean loss 5.9 %
+model B minus always CPU on the same 72 cases: -1.4 points [-23.6, 19.4], always CPU there 83.3 %, mean loss 5.6 %
